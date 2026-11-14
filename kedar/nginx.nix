@@ -21,7 +21,7 @@ in {
   };
 
   systemd.services.nginx.serviceConfig = {
-    SupplementaryGroups = [ "grafana" "openvscode-server" ];
+    SupplementaryGroups = [ "grafana" ];
   };
 
   services.nginx.virtualHosts."kedar.shadaj.me" = {
@@ -48,34 +48,6 @@ in {
     extraConfig = pkgs.lib.concatStringsSep "\n" (map (ip: ''
       allow ${ip};
     '') tailsSecrets."ci.kedar.shadaj.me") + ''
-      deny all;
-    '';
-  };
-
-  services.nginx.virtualHosts."shadaj.code.kedar.shadaj.me" = {
-    forceSSL = true;
-    enableACME = true;
-    acmeRoot = null;
-    locations."/".proxyPass = "http://unix:/run/openvscode-server/shadaj.sock";
-    locations."/".proxyWebsockets = true;
-
-    extraConfig = pkgs.lib.concatStringsSep "\n" (map (ip: ''
-      allow ${ip};
-    '') tailsSecrets."shadaj.code.kedar.shadaj.me") + ''
-      deny all;
-    '';
-  };
-
-  services.nginx.virtualHosts."ramnivas.code.kedar.shadaj.me" = {
-    forceSSL = true;
-    enableACME = true;
-    acmeRoot = null;
-    locations."/".proxyPass = "http://unix:/run/openvscode-server/ramnivas.sock";
-    locations."/".proxyWebsockets = true;
-
-    extraConfig = pkgs.lib.concatStringsSep "\n" (map (ip: ''
-      allow ${ip};
-    '') tailsSecrets."ramnivas.code.kedar.shadaj.me") + ''
       deny all;
     '';
   };

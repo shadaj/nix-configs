@@ -254,8 +254,6 @@ in {
     };
   };
 
-  users.groups.openvscode-server = {};
-
   users.groups.moonshine = {};
   users.users.moonshine = {
     isNormalUser = true;
@@ -264,36 +262,6 @@ in {
     home = "/tank/games/moonshine";
     createHome = true;
     extraGroups = [ "audio" "input" "render" "video" ];
-  };
-
-  systemd.services.openvscode-socket-folder = {
-    wantedBy = [ "openvscode-server-shadaj.service" "openvscode-server-ramnivas.service" ];
-    serviceConfig = {
-      User = "root";
-      ExecStart = "${pkgs.bash}/bin/bash -c \"mkdir /run/openvscode-server; chgrp openvscode-server /run/openvscode-server; chmod g+rw /run/openvscode-server\"";
-    };
-  };
-
-  systemd.services.openvscode-server-shadaj = {
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
-    serviceConfig = {
-      User = "shadaj";
-      Group = "openvscode-server";
-      ExecStart = "${pkgs.bash}/bin/bash -i -c \"eval \\\"\$(${pkgs.openssh}/bin/ssh-agent -s)\\\"; source /home/shadaj/.profile; rm -f /run/openvscode-server/shadaj.sock; ${pkgs.vscode}/bin/code serve-web --socket-path /run/openvscode-server/shadaj.sock --without-connection-token\"";
-      ExecStartPost = "${pkgs.bash}/bin/bash -c \"until [ -S /run/openvscode-server/shadaj.sock ]; do sleep 1; done; sleep 1; chgrp openvscode-server /run/openvscode-server/shadaj.sock; chmod g+rw /run/openvscode-server/shadaj.sock\"";
-    };
-  };
-
-  systemd.services.openvscode-server-ramnivas = {
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
-    serviceConfig = {
-      User = "ramnivas";
-      Group = "openvscode-server";
-      ExecStart = "${pkgs.bash}/bin/bash -i -c \"eval \\\"\$(${pkgs.openssh}/bin/ssh-agent -s)\\\"; rm -f /run/openvscode-server/ramnivas.sock; ${pkgs.vscode}/bin/code serve-web --socket-path /run/openvscode-server/ramnivas.sock --without-connection-token\"";
-      ExecStartPost = "${pkgs.bash}/bin/bash -c \"until [ -S /run/openvscode-server/ramnivas.sock ]; do sleep 1; done; sleep 1; chgrp openvscode-server /run/openvscode-server/ramnivas.sock; chmod g+rw /run/openvscode-server/ramnivas.sock\"";
-    };
   };
 
   services.postgresql = {
