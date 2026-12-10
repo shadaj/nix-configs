@@ -2,13 +2,14 @@
   description = "system configurations";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    nyx.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
 
-    darwin.url = "github:lnl7/nix-darwin/nix-darwin-26.05";
+    darwin.url = "github:lnl7/nix-darwin/nix-darwin-26.11";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
 
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     secrets.url = "github:input-output-hk/empty-flake?rev=2040a05b67bf9a669ce17eca56beb14b4206a99a";
@@ -21,8 +22,8 @@
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, darwin, home-manager, secrets, vscode-server, ... }: let
-    postgresPackage = (pkgs: pkgs.postgresql_14);
-    postgresPlugins = (pkgs: with pkgs.postgresql_14.pkgs; [ pgvector ]);
+    postgresPackage = (pkgs: pkgs.postgresql_18);
+    postgresPlugins = (pkgs: with pkgs.postgresql_18.pkgs; [ pgvector ]);
   in {
     nixosConfigurations.kedar = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";

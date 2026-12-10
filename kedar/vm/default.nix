@@ -46,7 +46,6 @@ in
     boot.extraModprobeConfig = "options kvm_amd nested=1 avic=1 npt=1 sev=0";
 
     boot.kernelParams = [
-      "amd_iommu=pt"
       "kvm.ignore_msrs=1"
       "kvm.report_ignored_msrs=0"
     ];

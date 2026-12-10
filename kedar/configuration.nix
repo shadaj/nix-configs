@@ -1,7 +1,12 @@
-{ config, pkgs, inputs, unstable, secrets, ... }:
+{ config, lib, pkgs, inputs, unstable, secrets, ... }:
 
 let
   minecraftSecrets = import secrets.minecraft;
+  eacKernelPackages = inputs.nyx.unrestrictedPackages.x86_64-linux.linuxPackages_cachyos-eac-bin;
+  inherit (eacKernelPackages) signedBootloader;
+  eacService = "easyanticheat_eos";
+  eacBinary = "/usr/local/bin/${eacService}";
+  eacLibraries = [ pkgs.systemd pkgs.stdenv.cc.cc.lib ];
 in {
   imports = [
     ./hardware-configuration.nix
@@ -33,6 +38,21 @@ in {
   boot.loader.efi.canTouchEfiVariables = true;
   boot.supportedFilesystems = [ "zfs" ];
   boot.loader.systemd-boot.consoleMode = "max";
+  # Leave space for new kernels and initrds on the 512 MiB ESP.
+  boot.loader.systemd-boot.configurationLimit = 6;
+
+  # Use the existing systemd-boot entry with its CachyOS-signed EFI executable.
+  boot.loader.systemd-boot.extraInstallCommands = ''
+    esp=${lib.escapeShellArg config.boot.loader.efi.efiSysMountPoint}
+    signedLoader=${signedBootloader}/systemd-bootx64.efi.signed
+    for path in EFI/systemd/systemd-bootx64.efi EFI/BOOT/BOOTX64.EFI; do
+      if ! ${pkgs.diffutils}/bin/cmp -s "$signedLoader" "$esp/$path"; then
+        ${pkgs.coreutils}/bin/install -m644 "$signedLoader" "$esp/$path.new"
+        ${pkgs.coreutils}/bin/mv -f "$esp/$path.new" "$esp/$path"
+      fi
+    done
+  '';
+  environment.etc."cachyos-eac-ca.crt".source = signedBootloader.certificate;
 
   # systemd.extraConfig = ''
   #   DefaultTimeoutStopSec=20s
@@ -41,14 +61,23 @@ in {
   services.zfs.autoScrub.enable = true;
   services.zfs.trim.enable = true;
 
-  boot.kernelPackages = pkgs.linuxPackages_6_18;
-  boot.zfs.package = pkgs.zfs_2_4;
+  boot.kernelPackages = eacKernelPackages;
+  boot.zfs.package = config.boot.kernelPackages.zfsUserspace;
 
   zramSwap.enable = true;
 
   # enable a module for collecting sensors
   boot.kernelModules = [ "nct6775" ];
-  boot.kernelParams = [ "amd_pstate=guided" "acpi_enforce_resources=lax" ];
+  boot.kernelParams = [
+    "amd_pstate=guided"
+    "acpi_enforce_resources=lax"
+    "lockdown=integrity"
+    "iommu.passthrough=0"
+    "intel_iommu=on" # EAC expects this on the measured command line, even on AMD.
+    "module.sig_enforce=1"
+    "sysctl.kernel.kexec_load_disabled=1"
+  ];
+  security.lsm = lib.mkForce [ "landlock" "lockdown" "yama" "integrity" "bpf" ];
 
   boot.kernel.sysctl = {
     "net.ipv6.conf.all.forwarding" = true;
@@ -181,7 +210,40 @@ in {
   programs.nix-ld.libraries = [
     pkgs.stdenv.cc.cc
     pkgs.libGL
-  ] ++ (pkgs.steam-run.args.multiPkgs pkgs);
+  ] ++ eacLibraries ++ (pkgs.steam-run.args.multiPkgs pkgs);
+
+  security.polkit = {
+    enable = true;
+    enablePkexecWrapper = true;
+  };
+
+  # Epic's installer provides the binary. Start it on demand via the EAC socket.
+  systemd.tmpfiles.rules = [
+    "d /usr/local/bin 0755 root root -"
+    "d /usr/lib/systemd/system/sockets.target.d 0755 root root -"
+  ];
+  systemd.sockets.${eacService} = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig.ListenSequentialPacket = "@${eacService}";
+  };
+  systemd.services.${eacService} = {
+    description = "Easy Anti-Cheat (Epic Online Services)";
+    requires = [ "${eacService}.socket" ];
+    startLimitIntervalSec = 10;
+    startLimitBurst = 20;
+    unitConfig.ConditionPathExists = eacBinary;
+    environment = {
+      EAC_MODE_SERVICE = "1";
+      NIX_LD = pkgs.stdenv.cc.bintools.dynamicLinker;
+      NIX_LD_LIBRARY_PATH = lib.makeLibraryPath eacLibraries;
+    };
+    serviceConfig = {
+      ExecStart = eacBinary;
+      Type = "notify";
+      NonBlocking = true;
+      TimeoutStartSec = 10;
+    };
+  };
 
   # virtualisation.virtualbox.host.enable = true;
   # virtualisation.virtualbox.host.enableExtensionPack = true;
@@ -208,6 +270,7 @@ in {
   '';
 
   services.xserver.videoDrivers = [ "nvidia" ];
+  hardware.nvidia.branch = "stable";
   hardware.nvidia.open = true;
   hardware.graphics.enable32Bit = true;
 

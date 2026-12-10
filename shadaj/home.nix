@@ -81,7 +81,6 @@ in
     nodejs_22
 
     git
-    sapling
     unstable.jujutsu
     watchman
     gh
