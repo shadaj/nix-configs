@@ -63,6 +63,7 @@ in {
 
   boot.kernelPackages = eacKernelPackages;
   boot.zfs.package = config.boot.kernelPackages.zfsUserspace;
+  boot.zfs.forceImportRoot = false;
 
   zramSwap.enable = true;
 
@@ -324,7 +325,7 @@ in {
     group = "moonshine";
     home = "/tank/games/moonshine";
     createHome = true;
-    extraGroups = [ "audio" "input" "render" "video" ];
+    extraGroups = [ "audio" "uinput" "input" "render" "video" ];
   };
 
   services.postgresql = {
