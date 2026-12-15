@@ -383,6 +383,24 @@ in {
             "--fullscreen"
           ];
         }
+
+        {
+          title = "Chrome";
+          command = [
+            "sh"
+            "-c"
+            ''
+              exec ${pkgs.google-chrome}/bin/google-chrome \\
+                --ozone-platform=wayland \\
+                --disable-backgrounding-occluded-windows \\
+                --disable-renderer-backgrounding \\
+                --window-size="$MOONSHINE_CLIENT_WIDTH,$MOONSHINE_CLIENT_HEIGHT" \\
+                --window-position=0,0 \\
+                --start-fullscreen \\
+                --no-first-run
+            ''
+          ];
+        }
       ];
     };
   };
