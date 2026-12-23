@@ -92,7 +92,7 @@ in
     ruby
     go
     z3
-    coq
+    rocq-core
     octave
     python3
     protobuf
@@ -123,7 +123,7 @@ in
     ripgrep
 
     ffmpeg
-    texlive.combined.scheme-full
+    texliveFull
     python3Packages.pygments
 
     terraform
